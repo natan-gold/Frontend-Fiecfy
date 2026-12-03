@@ -2,14 +2,17 @@
 
 namespace Database\Factories;
 
-use App\Models\Model;
+use App\Models\Albums;
+use App\Models\Artist;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\App;
 
-use function Laravel\Prompts\title;
-
+/**
+ * @extends Factory<Albums>
+ */
 class AlbumFactory extends Factory
 {
+    protected $model = Albums::class;
+
     /**
      * Define the model's default state.
      *
@@ -18,9 +21,9 @@ class AlbumFactory extends Factory
     public function definition(): array
     {
         return [
-            'title'=> fake()->sentence(3),
-            'release_year' => fake()->year(),
-            'artist_id' => \App\Models\Artist::factory()
+            'title' => fake()->sentence(3),
+            'release_year' => (int) fake()->year(),
+            'artist_id' => Artist::factory(),
         ];
     }
 }

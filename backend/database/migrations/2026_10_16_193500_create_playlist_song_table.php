@@ -11,9 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('playlists', function (Blueprint $table) {
+        Schema::create('playlist_song', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('playlist_id')->constrained('playlists')->cascadeOnDelete();
+            $table->foreignId('song_id')->constrained('songs')->cascadeOnDelete();
             $table->timestamps();
+
+            $table->unique(['playlist_id', 'song_id']);
         });
     }
 
@@ -22,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('playlists');
+        Schema::dropIfExists('playlist_song');
     }
 };
