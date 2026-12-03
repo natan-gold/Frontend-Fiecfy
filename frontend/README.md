@@ -1,6 +1,5 @@
-<<<<<<< HEAD
-# React + Vite
 
+# React + Vite
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
@@ -76,4 +75,4 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 "# FiecFy"  
->>>>>>> 57b5ff254dd2b0f6cf5d76159e031774b29015d7
+
