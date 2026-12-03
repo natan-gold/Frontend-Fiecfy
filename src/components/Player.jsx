@@ -18,18 +18,19 @@ function Player() {
 
   const track = tracks[trackIndex];
 
-  //IMPERATIVO: mandamos o <audio> tocar/pausar
+  // <audio> tocar/pausar
   async function togglePlay() {
     const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) {
-      try {
+
+    if(!audio) return;
+    if(audio.paused){
+      try{
         await audio.play();
-      } catch (err) {
-        console.error("Não foi possível tocar:", err);
+      } catch (err){
+        console.log("Não foi possível tocar", err);
       }
-    } else {
-      audio.pause();
+    } else{
+      audio.pause()
     }
   }
 
@@ -64,17 +65,25 @@ function Player() {
   }
 
   useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
+    if (!("mediaSession" in navigator) || !track) return;
+
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
       artist: track.artist,
       artwork: [{ src: track.coverUrl }],
     });
-    navigator.mediaSession.setActionHandler("play", () => audioRef.current.play());
-    navigator.mediaSession.setActionHandler("pause", () => audioRef.current.pause());
-    navigator.mediaSession.setActionHandler("nexttrack", next);
-    navigator.mediaSession.setActionHandler("previoustrack", prev);
-  }, [trackIndex, isPlaying]);
+
+    navigator.mediaSession.setActionHandler("play", () => audioRef.current?.play());
+    navigator.mediaSession.setActionHandler("pause", () => audioRef.current?.pause());
+    navigator.mediaSession.setActionHandler("nexttrack", () => {
+      shouldAutoplay.current = true;
+      setTrackIndex((i) => (i + 1) % tracks.length);
+    });
+    navigator.mediaSession.setActionHandler("previoustrack", () => {
+      shouldAutoplay.current = true;
+      setTrackIndex((i) => (i - 1 + tracks.length) % tracks.length);
+    });
+  }, [track]);
 
   return (
     <footer className="h-20 bg-black border-t border-zinc-800 px-4 flex items-center justify-center font-bold">
