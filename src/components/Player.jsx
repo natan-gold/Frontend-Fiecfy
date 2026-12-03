@@ -18,19 +18,19 @@ function Player() {
 
   const track = tracks[trackIndex];
 
-  //IMPERATIVO: mandamos o <audio> tocar/pausar
+  //Imperativo: mandamos o <audio> tocar/pausar
   async function togglePlay() {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) {
-      try {
-        await audio.play();
-      } catch (err) {
-        console.error("Não foi possível tocar:", err);
+     const audio = audioRef.current;
+      if (!audio) return;
+      if (audio.paused) {
+        try {
+          await audio.play();
+        } catch (err) {
+          console.error("Não foi possível tocar:", err);
+        }
+      } else {
+        audio.pause();
       }
-    } else {
-      audio.pause();
-    }
   }
 
   //trocar de faixa
