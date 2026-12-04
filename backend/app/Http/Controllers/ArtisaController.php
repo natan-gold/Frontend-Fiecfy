@@ -4,13 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreArtistRequest;
 use App\Http\Requests\UpdateArtistRequest;
+use App\Http\Resources\ArtistResource;
 use App\Models\Artist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ArtisaController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
         $search = $request->query('search') ?? $request->query('q');
 
@@ -18,29 +20,31 @@ class ArtisaController extends Controller
             ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
             ->paginate(15);
 
-        return response()->json($artists, 200);
+        return ArtistResource::collection($artists);
     }
 
     public function store(StoreArtistRequest $request): JsonResponse
     {
         $artist = Artist::create($request->validated());
 
-        return response()->json($artist, 201);
+        return (new ArtistResource($artist))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(int $id): ArtistResource
     {
         $artist = Artist::with('albums.songs')->findOrFail($id);
 
-        return response()->json($artist, 200);
+        return new ArtistResource($artist);
     }
 
-    public function update(UpdateArtistRequest $request, int $id): JsonResponse
+    public function update(UpdateArtistRequest $request, int $id): ArtistResource
     {
         $artist = Artist::findOrFail($id);
         $artist->update($request->validated());
 
-        return response()->json($artist, 200);
+        return new ArtistResource($artist);
     }
 
     public function destroy(int $id): JsonResponse

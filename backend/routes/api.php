@@ -30,6 +30,7 @@ Route::prefix('albums')->group(function () {
 // ===================== PROTEGIDAS (exigem Bearer token) =====================
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::prefix('musicas')->group(function () {
@@ -52,10 +53,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('playlists')->group(function () {
         Route::get('/', [PlaylistController::class, 'index']);
+        Route::get('/trash', [PlaylistController::class, 'trash']);
         Route::post('/', [PlaylistController::class, 'store']);
         Route::get('/{id}', [PlaylistController::class, 'show']);
         Route::put('/{id}', [PlaylistController::class, 'update']);
         Route::delete('/{id}', [PlaylistController::class, 'destroy']);
+        Route::post('/{id}/restore', [PlaylistController::class, 'restore']);
         Route::post('/{id}/songs', [PlaylistController::class, 'addSong']);
         Route::delete('/{id}/songs/{songId}', [PlaylistController::class, 'removeSong']);
     });

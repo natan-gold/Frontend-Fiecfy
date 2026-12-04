@@ -4,13 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSongRequest;
 use App\Http\Requests\UpdateSongRequest;
+use App\Http\Resources\SongResource;
 use App\Models\Songs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MusicaController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
         $search = $request->query('search') ?? $request->query('q');
 
@@ -18,7 +20,7 @@ class MusicaController extends Controller
             ->when($search, fn ($query) => $query->where('title', 'like', "%{$search}%"))
             ->paginate(15);
 
-        return response()->json($songs, 200);
+        return SongResource::collection($songs);
     }
 
     public function store(StoreSongRequest $request): JsonResponse
@@ -26,23 +28,25 @@ class MusicaController extends Controller
         $song = Songs::create($request->validated());
         $song->load('album.artist');
 
-        return response()->json($song, 201);
+        return (new SongResource($song))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(int $id): SongResource
     {
         $song = Songs::with('album.artist')->findOrFail($id);
 
-        return response()->json($song, 200);
+        return new SongResource($song);
     }
 
-    public function update(UpdateSongRequest $request, int $id): JsonResponse
+    public function update(UpdateSongRequest $request, int $id): SongResource
     {
         $song = Songs::findOrFail($id);
         $song->update($request->validated());
         $song->load('album.artist');
 
-        return response()->json($song, 200);
+        return new SongResource($song);
     }
 
     public function destroy(int $id): JsonResponse

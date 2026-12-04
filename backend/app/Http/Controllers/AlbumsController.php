@@ -4,13 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAlbumRequest;
 use App\Http\Requests\UpdateAlbumRequest;
+use App\Http\Resources\AlbumResource;
 use App\Models\Albums;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class AlbumsController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
         $search = $request->query('search') ?? $request->query('q');
 
@@ -18,7 +20,7 @@ class AlbumsController extends Controller
             ->when($search, fn ($query) => $query->where('title', 'like', "%{$search}%"))
             ->paginate(15);
 
-        return response()->json($albums, 200);
+        return AlbumResource::collection($albums);
     }
 
     public function store(StoreAlbumRequest $request): JsonResponse
@@ -26,23 +28,25 @@ class AlbumsController extends Controller
         $album = Albums::create($request->validated());
         $album->load(['artist', 'songs']);
 
-        return response()->json($album, 201);
+        return (new AlbumResource($album))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(int $id): AlbumResource
     {
         $album = Albums::with(['artist', 'songs'])->findOrFail($id);
 
-        return response()->json($album, 200);
+        return new AlbumResource($album);
     }
 
-    public function update(UpdateAlbumRequest $request, int $id): JsonResponse
+    public function update(UpdateAlbumRequest $request, int $id): AlbumResource
     {
         $album = Albums::findOrFail($id);
         $album->update($request->validated());
         $album->load(['artist', 'songs']);
 
-        return response()->json($album, 200);
+        return new AlbumResource($album);
     }
 
     public function destroy(int $id): JsonResponse
