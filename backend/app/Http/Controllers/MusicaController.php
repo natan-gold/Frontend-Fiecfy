@@ -2,31 +2,54 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreSongRequest;
+use App\Http\Requests\UpdateSongRequest;
+use App\Models\Songs;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+
 class MusicaController extends Controller
 {
-    //Verbo HTTP associado: GET
-    public function index() {
-    return response() -> json([
-        'sucesso'=> true,
-        'mensagem' => "listagem de todas as músicas simluado com sucesso"
-    ]);
- }
+    public function index(Request $request): JsonResponse
+    {
+        $search = $request->query('search') ?? $request->query('q');
 
-     //Verbo HTTP associado: POST
-    //Recebe o Request injetado pela Postman
+        $songs = Songs::with('album.artist')
+            ->when($search, fn ($query) => $query->where('title', 'like', "%{$search}%"))
+            ->paginate(15);
 
-    public function store(Request $request) {
-        //Enviar as chaves que chegam no corpo (JSON) da requisição
-        $tituloRecebido = $request -> input('titulo');
-        $artistaRecebido = $request -> input('artista');
+        return response()->json($songs, 200);
+    }
 
-        //aqui chegar as informaçãoes do BD (Banco de Dados)
+    public function store(StoreSongRequest $request): JsonResponse
+    {
+        $song = Songs::create($request->validated());
+        $song->load('album.artist');
 
-        return response() -> json([
-            'sucesso' => true,
-            'mensagem' => "A música'${tituloRecebido} de '${artistaRecebido}' foi salva!",
-            'dados_recebidos' => $request->all() //Mostrar todas que chegou
-        ], 201);
+        return response()->json($song, 201);
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $song = Songs::with('album.artist')->findOrFail($id);
+
+        return response()->json($song, 200);
+    }
+
+    public function update(UpdateSongRequest $request, int $id): JsonResponse
+    {
+        $song = Songs::findOrFail($id);
+        $song->update($request->validated());
+        $song->load('album.artist');
+
+        return response()->json($song, 200);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $song = Songs::findOrFail($id);
+        $song->delete();
+
+        return response()->json(['message' => 'Música removida com sucesso'], 200);
     }
 }

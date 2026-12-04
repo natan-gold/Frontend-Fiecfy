@@ -2,72 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreArtistRequest;
+use App\Http\Requests\UpdateArtistRequest;
 use App\Models\Artist;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
-class ArtisaController extends
+class ArtisaController extends Controller
 {
-    //1 CREATE (POST)
-        public function store(Request  $request){
-            //Eloquent cria a linha, injeta os timestamp e já devolve o objeto na tela
-          $artista = Artist::create($request -> all());
-          return response() ->json($artista,201);
-        }
-
-    //2 RREAL ALI (GET)
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        $artista = Artist::all();
-        return response()->json($artista, 200);
+        $search = $request->query('search') ?? $request->query('q');
+
+        $artists = Artist::with('albums')
+            ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->paginate(15);
+
+        return response()->json($artists, 200);
     }
 
-    //3 READ ONE (GET)
-    public function show ( int $id) {
-        //FinderOrFail já lido com o erro 404 se o ID não existir
-        $artista = Artist::findOrFail($id);
+    public function store(StoreArtistRequest $request): JsonResponse
+    {
+        $artist = Artist::create($request->validated());
 
-        return response() -> json($artista, 200);
+        return response()->json($artist, 201);
     }
 
-    //4 UPDATE (PUT/PATCH)
+    public function show(int $id): JsonResponse
+    {
+        $artist = Artist::with('albums.songs')->findOrFail($id);
 
-    public function update(Request $request, int $id) {
-        $artista = Artist::findOrFail($id);
-        //Atualiza a instâcia e diaspar o UPDATE no banco
-        $artista->update($request->all());
-
-        return response() -> json($artista,200);
+        return response()->json($artist, 200);
     }
 
-    //5 DELTE (EXCLUIR)
+    public function update(UpdateArtistRequest $request, int $id): JsonResponse
+    {
+        $artist = Artist::findOrFail($id);
+        $artist->update($request->validated());
 
-    public function detroy( int $id) {
-        $artista = Artist::findOrFail($id);
-
-        //Executar o DELETE FTOM  artists WHERE id=?
-
-        $artista->delete();
-
-        return response() -> json(['mensagem' => 'Apagado com sucesso'], 200);
+        return response()->json($artist, 200);
     }
-};
 
+    public function destroy(int $id): JsonResponse
+    {
+        $artist = Artist::findOrFail($id);
+        $artist->delete();
 
-    /*puclic funtion show ($id) {
-        return response() -> json ([
-            'sucesso' =>
-        ])
-    }*/
-
-        /*public function index () {
-        $colecaoDeArtistas = [
-        ['nome' => 'The Weeknd', 'estilo' => 'R&G / Pop'],
-        ['nome' => 'Daft Punk', 'estilo' => 'Eletrônica Clássica'],
-        ];
-
-        // Envelope serializado
-
-        return response() -> json ([
-            'sucesso' => true,
-            'dados' => $colecaoDeArtistas
-        ]); */
+        return response()->json(['message' => 'Artista removido com sucesso'], 200);
+    }
+}

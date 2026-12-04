@@ -2,52 +2,54 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Albums; //importar o Model
-
+use App\Http\Requests\StoreAlbumRequest;
+use App\Http\Requests\UpdateAlbumRequest;
+use App\Models\Albums;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AlbumsController extends Controller
 {
-    public function store(Request $request){
-        //O eloquete pega os aods, monta o SQL e salva no banco sozinho
-        $novoAlbums = Albums::create($request->all());
-
-        return response()->json($novoAlbums, 201);
-    }
-
-    public function index()
-    {  
-        $Albums = Albums::all();
-
-        return response()->json($Albums, 200);
-    }
-
-
-    public function show(int $id) 
+    public function index(Request $request): JsonResponse
     {
-        $Albums = Albums::findOrFail($id);
+        $search = $request->query('search') ?? $request->query('q');
 
-        return response() -> json($Albums, 200);
+        $albums = Albums::with(['artist', 'songs'])
+            ->when($search, fn ($query) => $query->where('title', 'like', "%{$search}%"))
+            ->paginate(15);
+
+        return response()->json($albums, 200);
     }
 
-    public function update(Request $request, int $id) 
+    public function store(StoreAlbumRequest $request): JsonResponse
     {
-        $Albums = Albums::findOrFail($id);
-        //Atualiza a instâcia e diaspar o UPDATE no banco
+        $album = Albums::create($request->validated());
+        $album->load(['artist', 'songs']);
 
-        $Albums->update($request->all());
-
-        return response() -> json($Albums,200);
+        return response()->json($album, 201);
     }
 
-     public function destroy(int $id) 
-     {
-        $Albums = Albums::findOrFail($id);
+    public function show(int $id): JsonResponse
+    {
+        $album = Albums::with(['artist', 'songs'])->findOrFail($id);
 
-        //Executar o DELETE FTOM  Albumss WHERE id=?
+        return response()->json($album, 200);
+    }
 
-        $Albums->delete();
+    public function update(UpdateAlbumRequest $request, int $id): JsonResponse
+    {
+        $album = Albums::findOrFail($id);
+        $album->update($request->validated());
+        $album->load(['artist', 'songs']);
 
-        return response() -> json(['mensagem' => 'Apagado com sucesso'], 200);
-     }
+        return response()->json($album, 200);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $album = Albums::findOrFail($id);
+        $album->delete();
+
+        return response()->json(['message' => 'Álbum removido com sucesso'], 200);
+    }
 }

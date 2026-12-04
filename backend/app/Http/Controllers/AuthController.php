@@ -2,52 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
+    public function register(RegisterRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users',
-            'password' => 'required|min:8',
-        ]);
-
-        $user = User::create($data);
+        $user = User::create($request->validated());
 
         return response()->json($user, 201);
     }
 
-    // POST /api/login  (rota pública)
-    public function login(Request $request)
+    // POST /api/login (rota pública)
+    public function login(LoginRequest $request): JsonResponse
     {
-        $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required',
-        ]);
+        $credentials = $request->validated();
 
-        // 1) confere o E-MAIL: procura o usuário no banco
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('email', $credentials['email'])->first();
 
-        //confere a SENHA: compara com o hash salvo
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return response()->json(['message' => 'Credenciais inválidas'], 401);
         }
 
-        //o Sanctum cria o token e guarda só o hash em personal_access_tokens
-        $token = $user->createToken('thunder-client')->plainTextToken;
+        $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([
-            'user'       => $user,
-            'token'      => $token,
+            'user' => $user,
+            'token' => $token,
             'token_type' => 'Bearer',
         ]);
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
 
